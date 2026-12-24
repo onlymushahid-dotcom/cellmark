@@ -1,0 +1,18 @@
+name: Mac
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build app
+        run: |
+          APP="Cell Mark.app/Contents"
+          mkdir -p "$APP/MacOS" "$APP/Resources"
+          swiftc -O -target arm64-apple-macos12 mac/main.swift -o "$APP/MacOS/CellMark"
+          cp mac/Info.plist "$APP/"
+          cp app/src/main/assets/*.html "$APP/Resources/"
+          codesign --force --deep -s - "Cell Mark.app"
+          ditto -c -k --keepParent "Cell Mark.app" CellMark-mac.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: cell-mark-mac, path: CellMark-mac.zip }
