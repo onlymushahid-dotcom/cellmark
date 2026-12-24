@@ -40,6 +40,11 @@ public class MainActivity extends Activity {
     pick.onReceiveValue(out);
     pick = null;
   }
+  @JavascriptInterface public void full(boolean on) {
+    runOnUiThread(() -> getWindow().getDecorView().setSystemUiVisibility(on
+        ? android.view.View.SYSTEM_UI_FLAG_FULLSCREEN | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        : 0));
+  }
   @JavascriptInterface public void save(String name, String base64) {
     String msg = "Saved in Downloads: " + name;
     try {

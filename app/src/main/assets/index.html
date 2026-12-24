@@ -33,6 +33,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--a)}</style>
 #bt{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));overflow-x:auto}#bt button{width:auto;padding:0 12px!important;font-size:13px;white-space:nowrap}
 .dock.min>button:not(.tg){display:none}.full .dock:not(#rt),.full #rt>button:not(.fl),.full .panel{display:none}</style>
 <style>#s{overflow:visible;border:1px dashed var(--ln)!important}#lt,#rt{top:50%!important;transform:translateY(-50%);max-height:calc(100dvh - 130px)!important}#lt button,#rt button{min-height:36px}#top button{width:38px!important}</style>
+<style>#top button{width:34px!important}#ph{position:sticky;top:0;display:flex;justify-content:flex-end;z-index:2}#ph button{background:var(--a);color:#fff;border:0;padding:6px 14px;font-size:13px}#xf{display:none;position:fixed;z-index:9;right:10px;top:10px;background:var(--a);color:#fff;border:0;padding:10px 14px}.full .dock,.full #rt,.full .panel{display:none!important}.full #xf{display:block}</style>
 <style>#col{position:fixed;z-index:6;right:12px;bottom:calc(34dvh - 4px);width:40px;height:32px;padding:0;box-shadow:0 2px 8px #0003}.shut .panel{display:none}.shut .stage{bottom:8px}.shut #col{bottom:10px}.full #col{display:none}</style>
 
 
@@ -3897,4 +3898,14 @@ const btn=(icon,label,fn,at)=>{const b=document.createElement('button');b.innerH
 const set=m=>b=>{if(mode==='pen'&&path.length)finish();mode=m;document.body.classList.remove('sheet');[...lt.children].forEach(q=>q.setAttribute('aria-pressed',q===b));draw()};
 btn('✒','Pen',set('pen'),3);btn('+','Point',set('addpt'),4);btn('−','Point',set('delpt'),5);
 btn('⧉','Copy',()=>{const it=window.selected();if(!it)return alert('Pehle Select se shape chuno.');ready();const q=mk(it.d);q.translate(P2(40,40));snap();items.push({...it,d:q.pathData});draw()},6)})();
+;(()=>{const panel=document.querySelector('.panel'),top=$('top');
+const head=document.createElement('div');head.id='ph';const x=document.createElement('button');x.textContent='✕ Band karo';head.append(x);panel.prepend(head);
+x.onclick=()=>document.body.classList.remove('sheet');
+[...$('rt').children].find(b=>b.classList.contains('fl')).remove();
+[...$('rt').children].forEach(b=>{if(b.textContent.includes('File'))b.querySelector('i').textContent='▤'});
+const exit=document.createElement('button');exit.id='xf';exit.textContent='✕ Full screen band karo';document.body.append(exit);
+const full=on=>{document.body.classList.toggle('full',on);document.body.classList.remove('sheet');window.Android&&Android.full&&Android.full(on)};
+const f=document.createElement('button');f.innerHTML='<i>⛶</i>Full';f.onclick=()=>full(true);exit.onclick=()=>full(false);top.insertBefore(f,top.querySelector('.tg'));
+// tapping the open tab again closes its panel
+let last=top.children[0];[...top.children].slice(0,5).forEach(b=>{const run=b.onclick;b.onclick=e=>{if(last===b&&document.body.classList.contains('sheet'))return document.body.classList.remove('sheet');last=b;run(e)}})})();
 </script></html>
