@@ -3720,6 +3720,7 @@ for(const n of GR){const t=document.createElement('button');t.innerHTML=`<svg vi
 const d=document.createElement('label');d.innerHTML='Grid density <input type="range" min="2" max="8" value="4">';d.querySelector('input').oninput=e=>{gk=+e.target.value;draw()};
 $('st').parentNode.prepend(box,d)}
 layout();picker()
+;{const l=document.createElement('a');l.href='tools.html';l.textContent='Open image tools';l.style.cssText='color:var(--fg);padding:8px';$('save').parentNode.append(l)}
 if(SAVED.gname)setGrid(SAVED.gname,SAVED.gk);
 ;(()=>{const s=$('s'),wrap=document.createElement('div');wrap.className='stage';s.before(wrap);wrap.append(s);
 const z=document.createElement('select');z.setAttribute('aria-label','Zoom');z.innerHTML=[100,150,200,300].map(v=>`<option value="${v}">${v}%</option>`).join('');const fit=()=>{s.style.width=Math.max(120,Math.min(wrap.clientWidth,wrap.clientHeight)-2)*z.value/100+'px'};z.onchange=fit;new ResizeObserver(fit).observe(wrap);
