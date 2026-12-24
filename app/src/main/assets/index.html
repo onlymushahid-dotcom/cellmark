@@ -15,13 +15,25 @@ html,body{height:100%}body{display:flex;flex-direction:column;height:100dvh;box-
 .bar,.tabs,.zoom{flex:none}.bar button{padding:8px}.stage{flex:1;min-height:0;overflow:auto;touch-action:none}.stage>svg{display:block;margin:auto;max-width:none}
 .zoom{display:flex;gap:6px;padding:4px 0}.panel{flex:none;max-height:34dvh;overflow:auto}.tabs{margin:0}.tabs button{display:flex;flex-direction:column;align-items:center;font-size:12px;gap:2px}
 .tabs svg{width:22px;height:22px;border:0;fill:none;stroke:currentColor;stroke-width:1.8;aspect-ratio:auto}
-</style><style>:root{--bg:#060a16!important;--fg:#e8f1ff!important;--p:#121b33!important;--a:#35e6ff!important;color-scheme:dark!important}
-body{background:radial-gradient(circle at 50% -10%,#1c2a5e,#060a16 55%)!important;font-family:system-ui,sans-serif}
-button,select,label,a,input:not([type=range]):not([type=color]):not([type=checkbox]){background:linear-gradient(160deg,#17223f,#0d1428)!important;color:#e8f1ff!important;border:1px solid #35e6ff40!important;border-radius:12px!important}
-button[aria-pressed=true],#go,#svg,#png{background:linear-gradient(100deg,#35e6ff,#9b7bff)!important;color:#060a16!important;font-weight:600;box-shadow:0 0 14px #35e6ff66}
-.stage{border:1px solid #35e6ff55;border-radius:18px;box-shadow:0 0 24px #35e6ff22 inset}
-.tabs{background:#0d1428!important;border-radius:18px;padding:6px!important}.tabs button{border:0!important;padding:8px 0!important;font-size:11px!important}
-input[type=range]{accent-color:#35e6ff}:focus-visible{outline:2px solid #35e6ff}</style>
+</style><style>:root{--bg:#eceff3!important;--p:#fff!important;--fg:#1a1f2c!important;--a:#e5007d!important;--mu:#5b6478;--ln:#d3d8e1;color-scheme:light!important}
+@media(prefers-color-scheme:dark){:root{--bg:#13161d!important;--p:#1c202b!important;--fg:#eceff6!important;--mu:#9aa3b8;--ln:#333a4b;color-scheme:dark!important}}
+body{background:var(--bg)!important;color:var(--fg);font-family:system-ui,sans-serif}
+button,select,label,a,input:not([type=range]):not([type=color]):not([type=checkbox]){background:var(--p);color:var(--fg);border:1px solid var(--ln);border-radius:999px}
+button[aria-pressed=true],#go{background:var(--a)!important;color:#fff!important;border-color:var(--a)!important}
+input[type=range],input[type=checkbox]{accent-color:var(--a)}</style>
+<style>body{max-width:none!important;padding:0!important;position:fixed;inset:0;height:auto!important;display:block!important}
+.bar,.tabs,#col,.zoom{display:none!important}
+.stage{position:fixed!important;inset:0;display:flex;overflow:auto;border:0!important;box-shadow:none!important;border-radius:0!important}.stage>svg{margin:auto!important;flex:none}
+.panel{display:none;position:fixed;z-index:6;left:8px;right:8px;bottom:70px;max-height:42dvh!important;overflow:auto;background:var(--p);border:1px solid var(--ln);border-radius:18px;padding:4px 10px;box-shadow:0 4px 18px #0003}.sheet .panel{display:block}
+.dock{position:fixed;z-index:5;display:flex;background:var(--p);border:1px solid var(--ln);border-radius:20px;padding:3px;gap:1px;box-shadow:0 4px 14px #0002}
+.dock button{border:0!important;background:none;border-radius:13px!important;width:44px;min-height:40px;padding:2px!important;font-size:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
+.dock i{font-style:normal;font-size:17px;line-height:20px}
+#top{top:calc(6px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%)}#top button{width:41px}
+#lt,#rt{flex-direction:column;top:64px;max-height:calc(100dvh - 140px);overflow:auto}#lt{left:4px}#rt{right:4px}
+#bt{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));overflow-x:auto}#bt button{width:auto;padding:0 12px!important;font-size:13px;white-space:nowrap}
+.dock.min>button:not(.tg){display:none}.full .dock:not(#rt),.full #rt>button:not(.fl),.full .panel{display:none}</style>
+<style>#col{position:fixed;z-index:6;right:12px;bottom:calc(34dvh - 4px);width:40px;height:32px;padding:0;box-shadow:0 2px 8px #0003}.shut .panel{display:none}.shut .stage{bottom:8px}.shut #col{bottom:10px}.full #col{display:none}</style>
+
 
 <h1>Cell Mark</h1>
 <div class="r" id="shapes"></div>
@@ -3794,4 +3806,23 @@ const d0=down2;down2=e=>{if(!drawing())return d0(e);start=near(pt(e));show(start
 up2=e=>{if(!start)return;const p=near(pt(e));if(Math.hypot(p[0]-start[0],p[1]-start[1])>8){snap();sh.push([tool,...start,...p])}start=null;draw()};
 function show(p){draw();const a=start;$('s').insertAdjacentHTML('beforeend',`<g stroke="#e4572e" stroke-width="3" fill="none"><circle cx="${p[0]}" cy="${p[1]}" r="12"/>${tool==='circle'?`<circle cx="${a[0]}" cy="${a[1]}" r="${Math.hypot(p[0]-a[0],p[1]-a[1])}"/>`:tool==='rect'?`<rect x="${Math.min(a[0],p[0])}" y="${Math.min(a[1],p[1])}" width="${Math.abs(p[0]-a[0])}" height="${Math.abs(p[1]-a[1])}"/>`:`<path d="M${a}L${p}"/>`}</g>`)}
 const s=$('s'),mv=s.onpointermove;s.onpointermove=e=>{if(mode==='shape'&&drawing()&&start)return show(near(pt(e)));mv(e)};window.near=near})();
+;(()=>{const bar=document.querySelector('.bar'),z=document.querySelector('.zoom');while(z.firstChild)bar.append(z.firstChild);z.remove();
+const h=document.createElement('button');h.textContent='Full';h.setAttribute('aria-pressed',false);h.onclick=()=>h.setAttribute('aria-pressed',document.body.classList.toggle('full'));bar.append(h);$('svg').textContent='SVG';$('png').textContent='PNG'})();
+;{const b=document.createElement('button');b.id='col';b.textContent='▼';b.setAttribute('aria-label','Panel band ya chalu karo');document.body.append(b);
+b.onclick=()=>b.textContent=document.body.classList.toggle('shut')?'▲':'▼';
+document.querySelectorAll('.tabs button').forEach(t=>t.addEventListener('click',()=>{document.body.classList.remove('shut');b.textContent='▼'}))}
+;(()=>{const Q=s=>[...document.querySelectorAll(s)],tab=n=>Q('.tabs button').find(t=>t.textContent===n),bar=name=>Q('.bar button').find(b=>b.textContent===name),z=document.querySelector('select[aria-label=Zoom]');
+for(const v of[50,70])z.prepend(new Option(v+'%',v));z.value=70;z.onchange();
+const sheet=o=>document.body.classList.toggle('sheet',o);
+function dock(id,list){const d=document.createElement('div');d.className='dock';d.id=id;for(const[icon,label,fn,cls]of list){const b=document.createElement('button');b.innerHTML=(icon?`<i>${icon}</i>`:'')+label;b.className=cls||'';b.onclick=()=>fn(b);d.append(b)}document.body.append(d);return d}
+const mark=(d,b)=>[...d.children].forEach(q=>q.setAttribute('aria-pressed',q===b));
+const top=[['▦','Cells',false],['◯','Shapes',false],['T','Text',true],['∿','Trace',true],['▩','QR',true]].map(([i,n,o])=>[i,n,b=>{tab(n).click();sheet(o);mark($('top'),b);mark($('lt'))}]);
+const step=d=>{const o=[...z.options];z.selectedIndex=Math.max(0,Math.min(o.length-1,z.selectedIndex+d));z.onchange()};
+const tg=sym=>['',sym,b=>b.parentNode.classList.toggle('min'),'tg'];
+dock('top',[...top,['−','Zoom',()=>step(-1)],['+','Zoom',()=>step(1)],tg('▲')]);
+const shape=i=>b=>{if(mode!=='shape')tab('Shapes').click();$('st').children[i].click();if(bar('Move').getAttribute('aria-pressed')==='true')bar('Move').click();sheet(false);mark($('lt'),b);mark($('top'),$('top').children[1])};
+dock('lt',[['✋','Move',b=>{bar('Move').click();mark($('lt'),bar('Move').getAttribute('aria-pressed')==='true'?b:null)}],['◆','Fill',shape(0)],['⌫','Erase',b=>{if(mode==='cells'){$('er').click();b.setAttribute('aria-pressed',$('er').getAttribute('aria-pressed'))}else shape(1)(b)}],['╱','Line',shape(2)],['○','Circle',shape(3)],['□','Box',shape(4)],['✥','Arrange',b=>{tab('Arrange').click();sheet(true);mark($('lt'),b)}],tg('‹')]);
+dock('rt',[['≡','Edit',()=>sheet(!document.body.classList.contains('sheet'))],['⌗','Grids',()=>{tab('Shapes').click();sheet(true);mark($('top'),$('top').children[1])}],['↶','Undo',()=>$('undo').click()],['↷','Redo',()=>$('redo').click()],['↓','SVG',()=>$('svg').click()],['↓','PNG',()=>$('png').click()],['🗎','File',()=>{tab('File').click();sheet(true)}],['⛶','Full',()=>document.body.classList.toggle('full'),'fl'],tg('›')]);
+dock('bt',[...GR.map(n=>['',n,b=>{if(mode!=='shape')tab('Shapes').click();setGrid(n,gk);sheet(false);mark($('bt'),b);mark($('top'),$('top').children[1])}]),tg('▼')]);
+tab('Cells').click();sheet(false);mark($('top'),$('top').children[0])})();
 </script></html>

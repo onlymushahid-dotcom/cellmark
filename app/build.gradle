@@ -2,5 +2,5 @@ plugins { id 'com.android.application' }
 android {
   namespace 'com.maker.cellmark'
   compileSdk 34
-  defaultConfig { applicationId 'com.maker.cellmark'; minSdk 29; targetSdk 34; versionCode 6; versionName '1.5' }
+  defaultConfig { applicationId 'com.maker.cellmark'; minSdk 29; targetSdk 34; versionCode 9; versionName '1.8' }
 }
