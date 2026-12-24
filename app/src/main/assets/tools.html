@@ -16,7 +16,7 @@ input[type=range]{accent-color:#35e6ff}:focus-visible{outline:2px solid #35e6ff}
 const $=i=>document.getElementById(i),v=$('v'),g=v.getContext('2d');
 let img=null,boxes=[],st=null;
 const num=(id,l,val)=>`<label>${l} <input type="number" id="${id}" value="${val}"></label>`;
-const T={'Compress':num('q','Quality %',70),'Resize':num('w','Width px',1080),'Convert':'<select id="fm"><option>png</option><option>jpeg</option><option>webp</option></select>',
+const T={'Image to PDF':'','Compress':num('q','Quality %',70),'Resize':num('w','Width px',1080),'Convert':'<select id="fm"><option>png</option><option>jpeg</option><option>webp</option></select>',
 'Watermark':'<input id="wm" value="Maker Design Studio">'+num('al','Opacity %',40),'Pixel art':num('px','Block px',12),'Palette':'','Remove metadata':'',
 'Blur areas':'<span>Image pe drag karo</span>','Redact areas':'<span>Image pe drag karo</span>','Icon pack':'','Grid split':num('cols','Columns',3)+num('rows','Rows',3),'Stamp':num('th','Threshold',128)+'<input type="color" id="co" value="#b3261e">'};
 for(const k in T)$('t').add(new Option(k));
@@ -37,10 +37,21 @@ for(let i=0;i<p.length;i+=4){if(p[i+3]<128)continue;const k=[p[i],p[i+1],p[i+2]]
 $('info').innerHTML=Object.values(m).sort((a,b)=>b[3]-a[3]).slice(0,6).map(a=>{const h='#'+a.slice(0,3).map(n=>Math.round(n/a[3]).toString(16).padStart(2,'0')).join('');return`<span style="background:${h};width:36px;height:36px"></span>${h}`}).join(' ')}}
 function save(c,name,type='image/png',q){c.toBlob(b=>{if(window.Android){const r=new FileReader;r.onload=()=>Android.save(name,r.result.split(',')[1]);r.readAsDataURL(b)}else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()}$('info').textContent=`${name}: ${Math.round(b.size/1024)} KB`},type,q)}
 $('go').onclick=()=>{if(!img)return alert('Pehle image chuno.');const t=tool();
-if(t==='Icon pack')for(const s of[16,32,48,180,192,512,1024]){const c=make(s,s),k=s/Math.max(img.width,img.height);c.getContext('2d').drawImage(img,(s-img.width*k)/2,(s-img.height*k)/2,img.width*k,img.height*k);save(c,`icon-${s}.png`)}
+if(t==='Image to PDF')pdf();
+else if(t==='Icon pack')for(const s of[16,32,48,180,192,512,1024]){const c=make(s,s),k=s/Math.max(img.width,img.height);c.getContext('2d').drawImage(img,(s-img.width*k)/2,(s-img.height*k)/2,img.width*k,img.height*k);save(c,`icon-${s}.png`)}
 else if(t==='Grid split'){const n=Math.round(val('cols',1,10)),m=Math.round(val('rows',1,10)),w=img.width/n,h=img.height/m;for(let y=0;y<m;y++)for(let x=0;x<n;x++){const c=make(w,h);c.getContext('2d').drawImage(img,x*w,y*h,w,h,0,0,c.width,c.height);save(c,`part-${y+1}-${x+1}.png`)}}
 else if(t==='Compress')save(v,'compressed.jpg','image/jpeg',val('q',5,100)/100);
 else{const f=t==='Convert'?$('fm').value:'png';save(v,'image.'+(f==='jpeg'?'jpg':f),'image/'+f,.92)}};
+function pdf(){const c=make(v.width,v.height),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(v,0,0);
+const jpg=Uint8Array.from(atob(c.toDataURL('image/jpeg',.92).split(',')[1]),a=>a.charCodeAt(0)),W=595,H=Math.round(595*c.height/c.width),cmd=`q ${W} 0 0 ${H} 0 0 cm /I Do Q`;
+const parts=[],at=[];let len=0;const put=p=>{const b=typeof p==='string'?new TextEncoder().encode(p):p;parts.push(b);len+=b.length};
+const obj=(n,body)=>{at[n]=len;put(`${n} 0 obj\n`);body();put('\nendobj\n')};put('%PDF-1.4\n');
+obj(1,()=>put('<</Type/Catalog/Pages 2 0 R>>'));obj(2,()=>put('<</Type/Pages/Kids[3 0 R]/Count 1>>'));
+obj(3,()=>put(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>`));
+obj(4,()=>{put(`<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>stream\n`);put(jpg);put('\nendstream')});
+obj(5,()=>put(`<</Length ${cmd.length}>>stream\n${cmd}\nendstream`));
+const xr=len;put('xref\n0 6\n0000000000 65535 f \n'+at.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);
+const blob=new Blob(parts,{type:'application/pdf'});save({toBlob:f=>f(blob)},'image.pdf')}
 function pick(){boxes=[];$('o').innerHTML=T[tool()];$('o').oninput=render;render()}
 $('t').onchange=pick;
 $('f').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image;i.onload=()=>{img=i;boxes=[];render()};i.onerror=()=>alert('Ye image open nahi hui.');i.src=URL.createObjectURL(f)};

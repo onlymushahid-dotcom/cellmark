@@ -3761,4 +3761,21 @@ const s=$('s'),dn=s.onpointerdown,mv=s.onpointermove;
 s.onpointerdown=e=>{if(mode!=='arr')return dn(e);if(center()){snap();last=pt(e)}};
 s.onpointermove=e=>{if(mode!=='arr')return mv(e);if(!last)return;const p=pt(e),d=new paper.Point(p[0]-last[0],p[1]-last[1]);last=p;change(q=>q.translate(d))};
 addEventListener('pointerup',()=>last=null);addEventListener('pointercancel',()=>last=null)})();
+;(()=>{let g2='None';
+const g1=grid;let inside=false;grid=(n,k)=>{const l=g1(n,k);if(inside||g2==='None'||n!==gname)return l;inside=true;const m=g1(g2,k);inside=false;return l.concat(m)};
+const row=document.createElement('div');row.className='r';row.innerHTML='<label>Second grid <select id="g2"></select></label><label>Corner radius <input type="range" id="cr" min="0" max="60" value="0"></label><button id="pv" aria-pressed="false">Preview export</button>';
+$('st').parentNode.append(row);for(const n of GR)$('g2').add(new Option(n));
+function round(d,r){ready();const src=new paper.CompoundPath(d);let out='';
+for(const p of src.children||[src]){const c=p.curves,n=c.length;if(!n)continue;
+const cut=c.map((q,i)=>{const prev=c[(i+n-1)%n];if(!q.isStraight()||!prev.isStraight()||Math.abs(prev.getTangentAtTime(1).getDirectedAngle(q.getTangentAtTime(0)))<5)return 0;return Math.min(r,q.length/2,prev.length/2)});
+const at=(i,off)=>c[i].getPointAt(Math.max(0,Math.min(c[i].length,off))),f=x=>x.x.toFixed(2)+' '+x.y.toFixed(2);
+out+='M'+f(at(0,cut[0]));
+for(let i=0;i<n;i++){const q=c[i],j=(i+1)%n,end=at(i,q.length-cut[j]);
+if(q.isStraight())out+='L'+f(end);else out+='C'+f(q.point1.add(q.handle1))+' '+f(q.point2.add(q.handle2))+' '+f(q.point2);
+if(cut[j])out+='Q'+f(q.point2)+' '+f(at(j,cut[j]))}
+out+='Z'}return out}
+const e1=merged;merged=()=>{const o=e1(),r=+$('cr').value;return r?o.replace(/ d="([^"]*)"/g,(m,d)=>` d="${round(d,r)}"`):o};
+const d1=draw;draw=()=>{d1();if($('pv').getAttribute('aria-pressed')==='true')$('s').innerHTML=merged()};
+$('g2').onchange=e=>{g2=e.target.value;draw()};$('cr').oninput=()=>draw();$('pv').onclick=()=>{$('pv').setAttribute('aria-pressed',$('pv').getAttribute('aria-pressed')!=='true');draw()};
+for(const i of ['ol','gr'])$(i).addEventListener('input',()=>draw())})();
 </script></html>
