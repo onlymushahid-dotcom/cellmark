@@ -3875,4 +3875,26 @@ const row=document.createElement('div');row.className='r';row.innerHTML='<button
 $('mk').onclick=()=>{const i=window.selected();if(!i)return alert('Pehle Select tool se koi shape chuno.');add(i.d)};
 $('svgin').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const doc=new DOMParser().parseFromString(await f.text(),'image/svg+xml');add([...doc.querySelectorAll('path')].map(p=>p.getAttribute('d')||'').join(' ').replace(/^\s*m/,'M'))};
 $('rmv').onclick=()=>{if(!shape.startsWith('my'))return alert('Pehle apna custom shape chuno.');if(Object.values(c).some(v=>v[0]===shape))return alert('Ye shape design mein laga hua hai. Pehle wahan se mitao.');[...box.children].find(q=>q.title===shape).remove();delete P[shape];box.children[0].click();draw()}})();
+;(()=>{let path=[],held=null;const s=$('s'),A='#e5007d',u=()=>960/(s.getBoundingClientRect().width||300),lt=$('lt');
+const P2=(x,y)=>new paper.Point(x,y),mk=d=>new paper.CompoundPath({pathData:d,insert:false}),all=p=>(p.children||[p]).flatMap(c=>c.segments);
+const dot=(q,f)=>`<circle cx="${q[0]}" cy="${q[1]}" r="${6*u()}" fill="${f}" stroke="${A}" stroke-width="${1.5*u()}"/>`;
+const curve=(a,b)=>`C${a.p[0]+a.h[0]} ${a.p[1]+a.h[1]} ${b.p[0]-b.h[0]} ${b.p[1]-b.h[1]} ${b.p}`;
+const toD=close=>!path.length?'':'M'+path[0].p+path.slice(1).map((b,i)=>curve(path[i],b)).join('')+(close?curve(path[path.length-1],path[0])+'Z':'');
+const d1=draw;draw=()=>{d1();let o='';if(mode==='pen'&&path.length)o=`<path d="${toD()}" fill="none" stroke="${A}" stroke-width="${2*u()}"/>`+path.map((q,i)=>dot(q.p,i?'#fff':A)).join('');
+const it=window.selected();if((mode==='addpt'||mode==='delpt')&&it){ready();o=`<path d="${it.d}" fill="none" stroke="${A}" stroke-width="${1.5*u()}"/>`+all(mk(it.d)).map(g=>dot([g.point.x,g.point.y],'#fff')).join('')}
+s.insertAdjacentHTML('beforeend',o)};
+const finish=()=>{if(path.length<3){path=[];return draw()}snap();items.push({k:'face',d:toD(true),fill:esc()});path=[];draw()};
+function edit(p){const it=window.selected();if(!it)return alert('Pehle Select se shape chuno.');ready();const q=mk(it.d),m=P2(...p),lim=16*u();
+if(mode==='delpt'){const g=all(q).find(g=>g.point.getDistance(m)<lim);if(!g||g.path.segments.length<4)return;snap();g.remove()}
+else{let best=null;for(const c of q.children||[q]){const l=c.getNearestLocation(m);if(l&&(!best||l.point.getDistance(m)<best.point.getDistance(m)))best=l}if(!best||best.point.getDistance(m)>lim)return;snap();best.curve.divideAtTime(best.time)}
+it.d=q.pathData;draw()}
+const dn=s.onpointerdown,mv=s.onpointermove;
+s.onpointerdown=e=>{if(mode==='addpt'||mode==='delpt')return edit(pt(e));if(mode!=='pen')return dn(e);s.setPointerCapture(e.pointerId);const p=window.near(pt(e));
+if(path.length>2&&Math.hypot(p[0]-path[0].p[0],p[1]-path[0].p[1])<16*u())return finish();held={p,h:[0,0]};path.push(held);draw()};
+s.onpointermove=e=>{if(mode!=='pen')return mv(e);if(!held)return;const q=pt(e),h=[q[0]-held.p[0],q[1]-held.p[1]];if(Math.hypot(...h)>8*u()){held.h=h;draw()}};
+for(const ev of['pointerup','pointercancel'])addEventListener(ev,()=>held=null);
+const btn=(icon,label,fn,at)=>{const b=document.createElement('button');b.innerHTML=`<i>${icon}</i>${label}`;b.onclick=()=>fn(b);lt.insertBefore(b,lt.children[at]);return b};
+const set=m=>b=>{if(mode==='pen'&&path.length)finish();mode=m;document.body.classList.remove('sheet');[...lt.children].forEach(q=>q.setAttribute('aria-pressed',q===b));draw()};
+btn('✒','Pen',set('pen'),3);btn('+','Point',set('addpt'),4);btn('−','Point',set('delpt'),5);
+btn('⧉','Copy',()=>{const it=window.selected();if(!it)return alert('Pehle Select se shape chuno.');ready();const q=mk(it.d);q.translate(P2(40,40));snap();items.push({...it,d:q.pathData});draw()},6)})();
 </script></html>

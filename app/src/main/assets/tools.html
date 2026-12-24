@@ -9,13 +9,13 @@ button,select,label,a,input:not([type=range]):not([type=color]):not([type=checkb
 button[aria-pressed=true],#go{background:var(--a)!important;color:#fff!important;border-color:var(--a)!important}
 input[type=range],input[type=checkbox]{accent-color:var(--a)}</style>
 
-<div><a href="index.html" id="back">Logo grid</a><select id="t"></select><label>Choose image <input type="file" id="f" accept="image/*" hidden></label></div>
+<div><a href="index.html" id="back">Logo grid</a><a href="studio.html">Studio</a><select id="t"></select><label>Choose image <input type="file" id="f" accept="image/*" hidden></label></div>
 <div id="o"></div><div><button id="go">Save</button></div><canvas id="v"></canvas><div id="info"></div>
 <script>
 const $=i=>document.getElementById(i),v=$('v'),g=v.getContext('2d');
 let img=null,boxes=[],st=null;
 const num=(id,l,val)=>`<label>${l} <input type="number" id="${id}" value="${val}"></label>`;
-const T={'Image to PDF':'','Compress':num('q','Quality %',70),'Resize':num('w','Width px',1080),'Convert':'<select id="fm"><option>png</option><option>jpeg</option><option>webp</option></select>',
+const T={'Image to PDF':'','Remove background':num('tol','Tolerance',40),'Compress':num('q','Quality %',70),'Resize':num('w','Width px',1080),'Convert':'<select id="fm"><option>png</option><option>jpeg</option><option>webp</option></select>',
 'Watermark':'<input id="wm" value="Maker Design Studio">'+num('al','Opacity %',40),'Pixel art':num('px','Block px',12),'Palette':'','Remove metadata':'',
 'Blur areas':'<span>Image pe drag karo</span>','Redact areas':'<span>Image pe drag karo</span>','Icon pack':'','Grid split':num('cols','Columns',3)+num('rows','Rows',3),'Stamp':num('th','Threshold',128)+'<input type="color" id="co" value="#b3261e">'};
 for(const k in T)$('t').add(new Option(k));
@@ -30,6 +30,10 @@ for(const[x,y,bw,bh]of boxes){if(t==='Redact areas'){g.fillStyle='#000';g.fillRe
 if(t==='Blur areas'&&bw>1&&bh>1){const k=Math.max(bw,bh)/8,s=make(bw/k,bh/k);s.getContext('2d').drawImage(v,x,y,bw,bh,0,0,s.width,s.height);g.drawImage(s,0,0,s.width,s.height,x,y,bw,bh)}}
 if(t==='Stamp'){const d=g.getImageData(0,0,v.width,v.height),p=d.data,c=$('co').value,rgb=[1,3,5].map(i=>parseInt(c.substr(i,2),16));
 for(let i=0;i<p.length;i+=4){const on=p[i+3]>20&&p[i]*.3+p[i+1]*.59+p[i+2]*.11<+$('th').value;p[i]=rgb[0];p[i+1]=rgb[1];p[i+2]=rgb[2];p[i+3]=on?255:0}g.putImageData(d,0,0)}
+if(t==='Remove background'){const W=v.width,H=v.height,d=g.getImageData(0,0,W,H),p=d.data,tol=val('tol',1,200),seen=new Uint8Array(W*H);
+for(const seed of[0,W-1,W*(H-1),W*H-1]){const c=[p[seed*4],p[seed*4+1],p[seed*4+2]],q=[seed];while(q.length){const i=q.pop();if(seen[i])continue;const j=i*4;if(Math.hypot(p[j]-c[0],p[j+1]-c[1],p[j+2]-c[2])>tol)continue;seen[i]=1;
+if(i%W)q.push(i-1);if(i%W<W-1)q.push(i+1);if(i>=W)q.push(i-W);if(i<W*(H-1))q.push(i+W)}}
+for(let i=0;i<W*H;i++)if(seen[i])p[i*4+3]=0;g.putImageData(d,0,0)}
 $('info').textContent=`${v.width} × ${v.height}`;
 if(t==='Palette'){const s=make(80,80),x=s.getContext('2d');x.drawImage(img,0,0,80,80);const p=x.getImageData(0,0,80,80).data,m={};
 for(let i=0;i<p.length;i+=4){if(p[i+3]<128)continue;const k=[p[i],p[i+1],p[i+2]].map(n=>n>>5).join();(m[k]=m[k]||[0,0,0,0]);m[k][0]+=p[i];m[k][1]+=p[i+1];m[k][2]+=p[i+2];m[k][3]++}

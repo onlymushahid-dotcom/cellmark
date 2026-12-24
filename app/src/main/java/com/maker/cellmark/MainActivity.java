@@ -21,7 +21,7 @@ public class MainActivity extends Activity {
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
         if (pick != null) pick.onReceiveValue(null);
         pick = cb;
-        Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
         startActivityForResult(i, 1);
         return true;
       }
@@ -31,7 +31,13 @@ public class MainActivity extends Activity {
   }
   @Override protected void onActivityResult(int req, int res, Intent data) {
     if (req != 1 || pick == null) return;
-    pick.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+    Uri[] out = WebChromeClient.FileChooserParams.parseResult(res, data);
+    if (res == RESULT_OK && data != null && data.getClipData() != null) {
+      ClipData c = data.getClipData();
+      out = new Uri[c.getItemCount()];
+      for (int k = 0; k < out.length; k++) out[k] = c.getItemAt(k).getUri();
+    }
+    pick.onReceiveValue(out);
     pick = null;
   }
   @JavascriptInterface public void save(String name, String base64) {
