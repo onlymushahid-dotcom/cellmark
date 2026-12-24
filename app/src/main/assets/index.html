@@ -3779,4 +3779,19 @@ const e1=merged;merged=()=>{const o=e1(),r=+$('cr').value;return r?o.replace(/ d
 const d1=draw;draw=()=>{d1();if($('pv').getAttribute('aria-pressed')==='true')$('s').innerHTML=merged()};
 $('g2').onchange=e=>{g2=e.target.value;draw()};$('cr').oninput=()=>draw();$('pv').onclick=()=>{$('pv').setAttribute('aria-pressed',$('pv').getAttribute('aria-pressed')!=='true');draw()};
 for(const i of ['ol','gr'])$(i).addEventListener('input',()=>draw())})();
+;(()=>{const lab=document.createElement('label');lab.innerHTML='<input type="checkbox" id="sn" checked> Snap to grid';$('st').after(lab);
+let key='',pts=[];
+function points(){const k=JSON.stringify([gname,gk,sh,$('gr').value,$('g2').value]);if(k===key)return pts;key=k;const list=[...grid(gname,gk),...sh];ready();
+const geo=list.map(q=>q[0]==='line'?(()=>{const[,a,b,x,y]=q,dx=(x-a)*99,dy=(y-b)*99;return new paper.Path.Line(new paper.Point(a-dx,b-dy),new paper.Point(x+dx,y+dy))})():shapePath(q));
+const seen=new Map,add=p=>{if(p.x>-1&&p.y>-1&&p.x<961&&p.y<961)seen.set(Math.round(p.x)+','+Math.round(p.y),[p.x,p.y])};
+for(const x of[0,480,960])for(const y of[0,480,960])add({x,y});
+geo.forEach((g,i)=>{const t=list[i];if(t[0]==='circle')add({x:t[1],y:t[2]});if(t[0]!=='line')for(const s of(g.segments||[]))if(t[0]!=='circle')add(s.point);
+for(const e of[new paper.Path.Rectangle(new paper.Point(0,0),new paper.Point(960,960)),...geo.slice(i+1)])if(g.bounds.intersects(e.bounds,1))for(const h of g.getIntersections(e))add(h.point)});
+return pts=[...seen.values()]}
+function near(p){if(!$('sn').checked)return p;let best=p,d=32;for(const q of points()){const m=Math.hypot(q[0]-p[0],q[1]-p[1]);if(m<d){d=m;best=q}}return best}
+const drawing=()=>['line','circle','rect'].includes(tool);
+const d0=down2;down2=e=>{if(!drawing())return d0(e);start=near(pt(e));show(start)};
+up2=e=>{if(!start)return;const p=near(pt(e));if(Math.hypot(p[0]-start[0],p[1]-start[1])>8){snap();sh.push([tool,...start,...p])}start=null;draw()};
+function show(p){draw();const a=start;$('s').insertAdjacentHTML('beforeend',`<g stroke="#e4572e" stroke-width="3" fill="none"><circle cx="${p[0]}" cy="${p[1]}" r="12"/>${tool==='circle'?`<circle cx="${a[0]}" cy="${a[1]}" r="${Math.hypot(p[0]-a[0],p[1]-a[1])}"/>`:tool==='rect'?`<rect x="${Math.min(a[0],p[0])}" y="${Math.min(a[1],p[1])}" width="${Math.abs(p[0]-a[0])}" height="${Math.abs(p[1]-a[1])}"/>`:`<path d="M${a}L${p}"/>`}</g>`)}
+const s=$('s'),mv=s.onpointermove;s.onpointermove=e=>{if(mode==='shape'&&drawing()&&start)return show(near(pt(e)));mv(e)};window.near=near})();
 </script></html>
