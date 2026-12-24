@@ -32,6 +32,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--a)}</style>
 #lt,#rt{flex-direction:column;top:64px;max-height:calc(100dvh - 140px);overflow:auto}#lt{left:4px}#rt{right:4px}
 #bt{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));overflow-x:auto}#bt button{width:auto;padding:0 12px!important;font-size:13px;white-space:nowrap}
 .dock.min>button:not(.tg){display:none}.full .dock:not(#rt),.full #rt>button:not(.fl),.full .panel{display:none}</style>
+<style>#s{overflow:visible;border:1px dashed var(--ln)!important}#lt,#rt{top:50%!important;transform:translateY(-50%);max-height:calc(100dvh - 130px)!important}#lt button,#rt button{min-height:36px}#top button{width:38px!important}</style>
 <style>#col{position:fixed;z-index:6;right:12px;bottom:calc(34dvh - 4px);width:40px;height:32px;padding:0;box-shadow:0 2px 8px #0003}.shut .panel{display:none}.shut .stage{bottom:8px}.shut #col{bottom:10px}.full #col{display:none}</style>
 
 
@@ -3825,4 +3826,39 @@ dock('lt',[['✋','Move',b=>{bar('Move').click();mark($('lt'),bar('Move').getAtt
 dock('rt',[['≡','Edit',()=>sheet(!document.body.classList.contains('sheet'))],['⌗','Grids',()=>{tab('Shapes').click();sheet(true);mark($('top'),$('top').children[1])}],['↶','Undo',()=>$('undo').click()],['↷','Redo',()=>$('redo').click()],['↓','SVG',()=>$('svg').click()],['↓','PNG',()=>$('png').click()],['🗎','File',()=>{tab('File').click();sheet(true)}],['⛶','Full',()=>document.body.classList.toggle('full'),'fl'],tg('›')]);
 dock('bt',[...GR.map(n=>['',n,b=>{if(mode!=='shape')tab('Shapes').click();setGrid(n,gk);sheet(false);mark($('bt'),b);mark($('top'),$('top').children[1])}]),tg('▼')]);
 tab('Cells').click();sheet(false);mark($('top'),$('top').children[0])})();
+;(()=>{let cur=-1,drag=null;
+const Q=s=>[...document.querySelectorAll(s)],s=$('s'),P2=(x,y)=>new paper.Point(x,y),mk=d=>new paper.CompoundPath({pathData:d,insert:false});
+const unit=()=>960/(s.getBoundingClientRect().width||300),segs=p=>(p.children||[p]).flatMap(c=>c.segments);
+const on=()=>mode==='sel'||mode==='dir',corners=b=>[b.topLeft,b.topRight,b.bottomRight,b.bottomLeft];
+function over(){if(!on()||!items[cur])return'';ready();const p=mk(items[cur].d),u=unit(),r=6*u,a='#e5007d';let o=`<path d="${items[cur].d}" fill="none" stroke="${a}" stroke-width="${1.5*u}"/>`;
+const box=(q,f)=>`<rect x="${q.x-r}" y="${q.y-r}" width="${2*r}" height="${2*r}" fill="${f}" stroke="${a}" stroke-width="${1.5*u}"/>`,dot=q=>`<circle cx="${q.x}" cy="${q.y}" r="${r}" fill="#fff" stroke="${a}" stroke-width="${1.5*u}"/>`;
+if(mode==='sel'){const b=p.bounds,t=b.topCenter,h=t.subtract(P2(0,28*u));o+=`<rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" fill="none" stroke="${a}" stroke-width="${u}"/><path d="M${t.x} ${t.y}L${h.x} ${h.y}" stroke="${a}" stroke-width="${u}"/>${dot(h)}`+corners(b).map(c=>box(c,'#fff')).join('')}
+else segs(p).forEach(g=>{for(const hd of[g.handleIn,g.handleOut])if(!hd.isZero()){const q=g.point.add(hd);o+=`<path d="M${g.point.x} ${g.point.y}L${q.x} ${q.y}" stroke="${a}" stroke-width="${u}"/>${dot(q)}`}o+=box(g.point,'#fff')});
+return o}
+const d1=draw;draw=()=>{d1();const bg=s.querySelector(':scope>rect');if(bg&&bg.getAttribute('x')==='-480'){bg.setAttribute('x',-9600);bg.setAttribute('y',-9600);bg.setAttribute('width',20160);bg.setAttribute('height',20160)}s.insertAdjacentHTML('beforeend',over())};
+function cellToItem(p){const z=960/n,x=Math.floor(p[0]/z),y=Math.floor(p[1]/z),k=x+','+y;if(!c[k])return-1;ready();const[t,r,h,v,col]=c[k];const q=new paper.CompoundPath(P[t]);q.transform(new paper.Matrix().translate((x+.5)*z,(y+.5)*z).scale(h?-z:z,v?-z:z).rotate(r).scale(1-$('gap').value/100).translate(-.5,-.5));
+snap();delete c[k];items.push({k:'face',d:q.pathData,fill:col||esc()});return items.length-1}
+function down(p){ready();const u=unit(),hit=q=>q.getDistance(P2(...p))<14*u;
+if(items[cur]){const path=mk(items[cur].d);
+if(mode==='sel'){const b=path.bounds,cs=corners(b);if(hit(b.topCenter.subtract(P2(0,28*u))))return{t:'rot',d:items[cur].d,o:b.center,a:P2(...p).subtract(b.center).angle};
+for(let i=0;i<4;i++)if(hit(cs[i])){const o=cs[(i+2)%4];return{t:'scale',d:items[cur].d,o,l:cs[i].getDistance(o)}}}
+else{const all=segs(path);for(let i=0;i<all.length;i++){const g=all[i];for(const h of['handleIn','handleOut'])if(!g[h].isZero()&&hit(g.point.add(g[h])))return{t:h,d:items[cur].d,i}}
+for(let i=0;i<all.length;i++)if(hit(all[i].point))return{t:'pt',d:items[cur].d,i}}}
+let f=-1;for(let i=items.length-1;i>=0;i--)if(mk(items[i].d).contains(P2(...p))){f=i;break}
+if(f<0)f=cellToItem(p);cur=f;return f<0?null:{t:'move',d:items[f].d,p:P2(...p)}}
+function move(p){const m=P2(...p),q=mk(drag.d),t=drag.t;
+if(t==='move')q.translate(m.subtract(drag.p));else if(t==='rot')q.rotate(m.subtract(drag.o).angle-drag.a,drag.o);else if(t==='scale')q.scale(Math.max(.05,m.getDistance(drag.o)/drag.l),drag.o);
+else{const g=segs(q)[drag.i];if(t==='pt')g.point=m;else g[t]=m.subtract(g.point)}
+items[cur].d=q.pathData;draw()}
+const dn=s.onpointerdown,mv=s.onpointermove;
+s.onpointerdown=e=>{if(!on())return dn(e);s.setPointerCapture(e.pointerId);drag=down(pt(e));draw()};
+s.onpointermove=e=>{if(!on())return mv(e);if(!drag)return;if(!drag.saved){snap();drag.saved=true}move(pt(e))};
+for(const ev of['pointerup','pointercancel'])addEventListener(ev,()=>drag=null);
+const lt=$('lt'),mark=b=>[...lt.children].forEach(q=>q.setAttribute('aria-pressed',q===b));
+const btn=(dock,icon,label,fn,before)=>{const b=document.createElement('button');b.innerHTML=`<i>${icon}</i>${label}`;b.onclick=()=>fn(b);dock.insertBefore(b,before||dock.querySelector('.tg'));return b};
+const pick=m=>b=>{const mb=Q('.bar button').find(q=>q.textContent==='Move');if(mb.getAttribute('aria-pressed')==='true')mb.click();mode=m;document.body.classList.remove('sheet');mark(b);draw()};
+btn(lt,'↖','Select',pick('sel'),lt.children[1]);btn(lt,'▷','Direct',pick('dir'),lt.children[2]);
+btn($('rt'),'🗑','Delete',()=>{if(!items[cur])return alert('Pehle Select se koi shape chuno.');snap();items.splice(cur,1);cur=-1;draw()});
+const z=document.querySelector('select[aria-label=Zoom]');btn($('top'),'□','Fit',()=>{z.value=70;z.onchange();document.querySelector('.stage').scrollTo(0,0);draw()},$('top').children[6]);
+const fit=z.onchange;z.onchange=()=>{fit();document.querySelector('.stage').style.overflow=z.value>100?'auto':'hidden';draw()};z.onchange()})();
 </script></html>
