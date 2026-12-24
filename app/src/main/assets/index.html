@@ -3625,9 +3625,10 @@ function dl(url,name){if(window.Android){fetch(url).then(r=>r.blob()).then(b=>{c
 function merged(){ready();const z=960/n,g=1-$('gap').value/100,by={};
 for(const k in c){const[x,y]=k.split(',').map(Number),[t,r,h,v,col]=c[k];
 const q=new paper.CompoundPath(P[t]);q.transform(new paper.Matrix().translate((x+.5)*z,(y+.5)*z).scale(h?-z:z,v?-z:z).rotate(r).scale(g).translate(-.5,-.5));q.reorient(false,true);
-const key=col||$('ink').value;by[key]=by[key]?by[key].unite(q):q}
-for(const i of items)if(i.k==='face'){const q=new paper.CompoundPath(i.d);by[i.fill]=by[i.fill]?by[i.fill].unite(q):q}
+const key=col||$('ink').value;(by[key]=by[key]||[]).push(q)}
+for(const i of items)if(i.k==='face'){const q=new paper.CompoundPath(i.d);(by[i.fill]=by[i.fill]||[]).push(q)}
 let o=$('clear').checked?'':`<rect x="-480" y="-480" width="1920" height="1920" fill="${$('bgc').value}"/>`;
+for(const col in by){let a=by[col];while(a.length>1){const n=[];for(let i=0;i<a.length;i+=2)n.push(a[i+1]?a[i].unite(a[i+1],{insert:false}):a[i]);a=n}by[col]=a[0]}
 for(const col in by)o+=`<path fill="${col}" fill-rule="evenodd" d="${by[col].pathData}"/>`;for(const i of items)if(i.k!=='face')o+=`<path fill="${i.fill}" fill-rule="evenodd" d="${i.d}"/>`;return o}
 const svgText=()=>`<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="${-960*$('pad').value/100} ${-960*$('pad').value/100} ${960*(1+$('pad').value/50)} ${960*(1+$('pad').value/50)}">${merged()}</svg>`;
 const uri=(t,m)=>`data:${m};charset=utf-8,`+encodeURIComponent(t);
