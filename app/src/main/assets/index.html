@@ -15,7 +15,14 @@ html,body{height:100%}body{display:flex;flex-direction:column;height:100dvh;box-
 .bar,.tabs,.zoom{flex:none}.bar button{padding:8px}.stage{flex:1;min-height:0;overflow:auto;touch-action:none}.stage>svg{display:block;margin:auto;max-width:none}
 .zoom{display:flex;gap:6px;padding:4px 0}.panel{flex:none;max-height:34dvh;overflow:auto}.tabs{margin:0}.tabs button{display:flex;flex-direction:column;align-items:center;font-size:12px;gap:2px}
 .tabs svg{width:22px;height:22px;border:0;fill:none;stroke:currentColor;stroke-width:1.8;aspect-ratio:auto}
-</style>
+</style><style>:root{--bg:#060a16!important;--fg:#e8f1ff!important;--p:#121b33!important;--a:#35e6ff!important;color-scheme:dark!important}
+body{background:radial-gradient(circle at 50% -10%,#1c2a5e,#060a16 55%)!important;font-family:system-ui,sans-serif}
+button,select,label,a,input:not([type=range]):not([type=color]):not([type=checkbox]){background:linear-gradient(160deg,#17223f,#0d1428)!important;color:#e8f1ff!important;border:1px solid #35e6ff40!important;border-radius:12px!important}
+button[aria-pressed=true],#go,#svg,#png{background:linear-gradient(100deg,#35e6ff,#9b7bff)!important;color:#060a16!important;font-weight:600;box-shadow:0 0 14px #35e6ff66}
+.stage{border:1px solid #35e6ff55;border-radius:18px;box-shadow:0 0 24px #35e6ff22 inset}
+.tabs{background:#0d1428!important;border-radius:18px;padding:6px!important}.tabs button{border:0!important;padding:8px 0!important;font-size:11px!important}
+input[type=range]{accent-color:#35e6ff}:focus-visible{outline:2px solid #35e6ff}</style>
+
 <h1>Cell Mark</h1>
 <div class="r" id="shapes"></div>
 <div class="r"><button id="rot">Rotate 0°</button><button id="er" aria-pressed="false">Eraser</button><button id="mx" aria-pressed="false">Mirror ↔</button><button id="my" aria-pressed="false">Mirror ↕</button></div>
@@ -3732,4 +3739,26 @@ s.onpointermove=e=>{if(fill&&mode==='shape'){const f=face(pt(e));if(f&&!items.so
 addEventListener('pointerup',()=>fill=false);
 const icon={Cells:'M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z',Shapes:'M9 3a6 6 0 100 12 6 6 0 100-12zM11 11h10v10H11z',Text:'M4 5h16M12 5v15',Trace:'M3 18C8 2 14 22 21 6',QR:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z',File:'M6 3h9l4 4v14H6zM14 3v5h5'};
 for(const t of document.querySelectorAll('.tabs button'))t.innerHTML=`<svg viewBox="0 0 24 24"><path d="${icon[t.textContent]}"/></svg>${t.textContent}`})();
+;(()=>{let rot=0,sel='text',last=null;
+const g0=grid;grid=(n,k)=>{const l=g0(n,k);if(!rot)return l;if(!paper.project)paper.setup(new paper.Size(960,960));const a=rot*Math.PI/180,R=(x,y)=>[480+(x-480)*Math.cos(a)-(y-480)*Math.sin(a),480+(x-480)*Math.sin(a)+(y-480)*Math.cos(a)];
+return l.map(q=>q[0]==='path'?['path',new paper.CompoundPath({pathData:q[1],insert:false}).rotate(rot,new paper.Point(480,480)).pathData]:[q[0],...R(q[1],q[2]),...R(q[3],q[4])])};
+const opt=document.createElement('div');opt.className='r';opt.innerHTML='<label>Grid rotate <input type="range" id="gr" min="0" max="90" step="5" value="0"></label><label><input type="checkbox" id="ol"> Outline</label><label><input type="checkbox" id="wg"> Export grid</label>';
+$('st').parentNode.append(opt);
+const style=o=>$('ol').checked?o.replace(/<path fill="(#[0-9a-fA-F]{6})"/g,'<path fill="none" stroke="$1" stroke-width="6"'):o;
+const m0=markup;markup=x=>style(m0(x));const e0=merged;merged=()=>style(e0())+($('wg').checked?guide():'');
+$('gr').oninput=e=>{rot=+e.target.value;draw()};$('ol').onchange=draw;
+const pg=document.createElement('div');pg.className='pg';pg.hidden=true;pg.innerHTML='<div class="r"><select id="ly" aria-label="Layer"><option value="text">Text</option><option value="trace">Trace</option><option value="qr">QR</option><option value="face">Filled areas</option></select><button data-s="1.1">Bigger</button><button data-s="0.9">Smaller</button><button data-r="15">Rotate</button><button data-d="1">Delete</button></div><div class="r">Canvas pe drag karke move karo.</div>';
+document.querySelector('.panel').append(pg);
+const tab=document.createElement('button');tab.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>Arrange';
+const tabs=document.querySelector('.tabs');tabs.append(tab);
+tab.onclick=()=>{mode='arr';document.querySelectorAll('.panel>.pg').forEach(p=>p.hidden=p!==pg);[...tabs.children].forEach(t=>t.setAttribute('aria-pressed',t===tab));draw()};
+for(const t of tabs.children)if(t!==tab)t.addEventListener('click',()=>{pg.hidden=true;tab.setAttribute('aria-pressed',false)});
+function change(fn){ready();for(const i of items)if(i.k===sel){const p=new paper.CompoundPath(i.d);fn(p);i.d=p.pathData}draw()}
+const center=()=>{ready();let b=null;for(const i of items)if(i.k===sel){const r=new paper.CompoundPath(i.d).bounds;b=b?b.unite(r):r}return b&&b.center};
+$('ly').onchange=e=>sel=e.target.value;
+pg.onclick=e=>{const d=e.target.dataset,c0=center();if(!c0||!(d.s||d.r||d.d))return;snap();if(d.d){items=items.filter(i=>i.k!==sel);draw()}else change(p=>d.s?p.scale(+d.s,c0):p.rotate(+d.r,c0))};
+const s=$('s'),dn=s.onpointerdown,mv=s.onpointermove;
+s.onpointerdown=e=>{if(mode!=='arr')return dn(e);if(center()){snap();last=pt(e)}};
+s.onpointermove=e=>{if(mode!=='arr')return mv(e);if(!last)return;const p=pt(e),d=new paper.Point(p[0]-last[0],p[1]-last[1]);last=p;change(q=>q.translate(d))};
+addEventListener('pointerup',()=>last=null);addEventListener('pointercancel',()=>last=null)})();
 </script></html>
