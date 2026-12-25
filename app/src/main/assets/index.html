@@ -33,6 +33,8 @@ input[type=range],input[type=checkbox]{accent-color:var(--a)}</style>
 #bt{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));overflow-x:auto}#bt button{width:auto;padding:0 12px!important;font-size:13px;white-space:nowrap}
 .dock.min>button:not(.tg){display:none}.full .dock:not(#rt),.full #rt>button:not(.fl),.full .panel{display:none}</style>
 <style>#s{overflow:visible;border:1px dashed var(--ln)!important}#lt,#rt{top:50%!important;transform:translateY(-50%);max-height:calc(100dvh - 130px)!important}#lt button,#rt button{min-height:36px}#top button{width:38px!important}</style>
+<style>#bt{padding:4px!important}#bt button{width:62px!important;flex-direction:column;padding:3px!important;font-size:9px!important;overflow:hidden}#bt svg{width:34px;height:34px;background:#fff;border:1px solid var(--ln);border-radius:6px;aspect-ratio:1}.dock button[hidden]{display:none!important}#hint{position:fixed;z-index:3;top:64px;left:64px;right:64px;text-align:center;font-size:12px;color:#5b6478;pointer-events:none}#gb{display:none;position:fixed;z-index:6;left:8px;right:8px;bottom:80px;background:var(--p);border:1px solid var(--ln);border-radius:18px;padding:6px}#gb div{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:3px}#gb button{padding:6px 9px;font-size:12px}.full #gb,.full #hint{display:none!important}</style>
+<style>#s *{pointer-events:none}#pf{display:none;position:fixed;z-index:5;left:66px;right:66px;bottom:66px;flex-wrap:wrap;justify-content:center;gap:4px;align-items:center}#pf button{padding:6px 10px;font-size:12px}#pf span{font-size:12px}.full #pf{display:none!important}</style>
 <style>#top button{width:34px!important}#ph{position:sticky;top:0;display:flex;justify-content:flex-end;z-index:2}#ph button{background:var(--a);color:#fff;border:0;padding:6px 14px;font-size:13px}#xf{display:none;position:fixed;z-index:9;right:10px;top:10px;background:var(--a);color:#fff;border:0;padding:10px 14px}.full .dock,.full #rt,.full .panel{display:none!important}.full #xf{display:block}</style>
 <style>#col{position:fixed;z-index:6;right:12px;bottom:calc(34dvh - 4px);width:40px;height:32px;padding:0;box-shadow:0 2px 8px #0003}.shut .panel{display:none}.shut .stage{bottom:8px}.shut #col{bottom:10px}.full #col{display:none}</style>
 
@@ -3612,7 +3614,7 @@ for(const k in c){const[x,y]=k.split(',').map(Number),[s,r,h,v,col]=c[k];
 o+=`<path fill="${col||$('ink').value}" fill-rule="evenodd" transform="translate(${(x+.5)*z} ${(y+.5)*z}) scale(${h?-z:z} ${v?-z:z}) rotate(${r}) scale(${1-$('gap').value/100}) translate(-.5 -.5)" d="${P[s]}"/>`}
 for(const i of items)o+=`<path fill="${i.fill}" fill-rule="evenodd" d="${i.d}"/>`;
 if(!forExport&&sketch)o+=`<image href="${sketch}" width="960" height="960" opacity=".35"/>`;
-if(!forExport&&mode!=='shape')for(let i=1;i<n;i++)o+=`<path stroke="#8886" d="M${i*z} 0V960M0 ${i*z}H960"/>`;
+if(!forExport&&mode==='cells')for(let i=1;i<n;i++)o+=`<path stroke="#8886" d="M${i*z} 0V960M0 ${i*z}H960"/>`;
 if(!forExport)o+=guide()+overlay();
 return o}
 function draw(){$('s').innerHTML=markup();try{localStorage.cellmark=JSON.stringify(data())}catch(e){}}
@@ -3659,14 +3661,16 @@ const esc=()=>$('ink').value;
 function pt(e){const m=$('s').getScreenCTM().inverse(),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return[p.x,p.y]}
 function shapePath(q){const[t,a,b,x,y]=q;
 if(t==='path')return new paper.Path(a);
-if(t==='circle')return new paper.Path.Circle(new paper.Point(a,b),Math.hypot(x-a,y-b));
+if(t==='circle')return new paper.Path.Circle(new paper.Point(a,b),Math.hypot(x-a,y-b)*1.0001+(window.EPS||.03));
 if(t==='rect')return new paper.Path.Rectangle(new paper.Point(a,b),new paper.Point(x,y));
 const d=new paper.Point(x-a,y-b).normalize(3000),o=new paper.Point(a,b),nn=d.rotate(90,new paper.Point(0,0));
 return new paper.Path({segments:[o.subtract(d),o.add(d),o.add(d).add(nn),o.subtract(d).add(nn)],closed:true})}
 function ready(){if(!paper.project)paper.setup(new paper.Size(960,960));paper.project.clear()}
 function face(p){ready();const P0=new paper.Point(...p);let f=new paper.Path.Rectangle(new paper.Point(0,0),new paper.Point(960,960));
 for(const q of[...grid(gname,gk),...sh]){const s=shapePath(q);if(!s.bounds.intersects(f.bounds))continue;f=s.contains(P0)?f.intersect(s):f.subtract(s)}
-for(const part of f.children||[f])if(part.contains(P0))return part.pathData}
+const parts=f.children||[f],ins=parts.map(q=>q.getInteriorPoint()),depth=parts.map((q,i)=>parts.filter((o,j)=>j!==i&&Math.abs(o.area)>Math.abs(q.area)&&o.contains(ins[i])).length);
+let best=-1;parts.forEach((q,i)=>{if(depth[i]%2===0&&q.contains(P0)&&(best<0||depth[i]>depth[best]))best=i});if(best<0)return;
+const holes=parts.filter((q,i)=>depth[i]===depth[best]+1&&parts[best].contains(ins[i]));if(holes.some(h=>h.contains(P0)))return;return[parts[best],...holes].map(q=>q.pathData).join('')}
 function down2(e){const p=pt(e);if(tool==='fill'){const d=face(p);if(!d)return;snap();items=items.filter(i=>!(i.k==='face'&&i.d===d));items.push({k:'face',d,fill:esc()})}
 else if(tool==='del'){snap();ready();items=items.filter(i=>i.k!=='face'||!new paper.CompoundPath(i.d).contains(new paper.Point(...p)))}
 else{start=p;return}draw()}
@@ -3838,7 +3842,7 @@ const box=(q,f)=>`<rect x="${q.x-r}" y="${q.y-r}" width="${2*r}" height="${2*r}"
 if(mode==='sel'){const b=p.bounds,t=b.topCenter,h=t.subtract(P2(0,28*u));o+=`<rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" fill="none" stroke="${a}" stroke-width="${u}"/><path d="M${t.x} ${t.y}L${h.x} ${h.y}" stroke="${a}" stroke-width="${u}"/>${dot(h)}`+corners(b).map(c=>box(c,'#fff')).join('')}
 else segs(p).forEach(g=>{for(const hd of[g.handleIn,g.handleOut])if(!hd.isZero()){const q=g.point.add(hd);o+=`<path d="M${g.point.x} ${g.point.y}L${q.x} ${q.y}" stroke="${a}" stroke-width="${u}"/>${dot(q)}`}o+=box(g.point,'#fff')});
 return o}
-window.selected=()=>items[cur];window.setSel=i=>{cur=i};const d1=draw;draw=()=>{d1();const bg=s.querySelector(':scope>rect');if(bg&&bg.getAttribute('x')==='-480'){bg.setAttribute('x',-9600);bg.setAttribute('y',-9600);bg.setAttribute('width',20160);bg.setAttribute('height',20160)}s.insertAdjacentHTML('beforeend',over())};
+window.selected=()=>items[cur];window.setSel=i=>{cur=i};window.cellToItem=cellToItem;const d1=draw;draw=()=>{d1();const bg=s.querySelector(':scope>rect');if(bg&&bg.getAttribute('x')==='-480'){bg.setAttribute('x',-9600);bg.setAttribute('y',-9600);bg.setAttribute('width',20160);bg.setAttribute('height',20160)}s.insertAdjacentHTML('beforeend',over())};
 function cellToItem(p){const z=960/n,x=Math.floor(p[0]/z),y=Math.floor(p[1]/z),k=x+','+y;if(!c[k])return-1;ready();const[t,r,h,v,col]=c[k];const q=new paper.CompoundPath(P[t]);q.transform(new paper.Matrix().translate((x+.5)*z,(y+.5)*z).scale(h?-z:z,v?-z:z).rotate(r).scale(1-$('gap').value/100).translate(-.5,-.5));
 snap();delete c[k];items.push({k:'face',d:q.pathData,fill:col||esc()});return items.length-1}
 function down(p){ready();const u=unit(),hit=q=>q.getDistance(P2(...p))<14*u;
@@ -3927,4 +3931,48 @@ else if(low==='f')hit('top','Full');else if(low==='g')hit('rt','Grids');
 else{const t=tools[k]||(!e.shiftKey&&tools[low]);if(t)hit(...t);else done=false}
 if(done)e.preventDefault()});
 const b=document.createElement('button');b.innerHTML='<i>⌨</i>Keys';b.onclick=()=>alert(help);$('rt').insertBefore(b,$('rt').querySelector('.tg'))})();
+;(()=>{const s=$('s'),stage=document.querySelector('.stage'),set=new Set(),P2=(x,y)=>new paper.Point(x,y),mk=d=>new paper.CompoundPath({pathData:d,insert:false});
+const bar=document.createElement('div');bar.id='pf';bar.innerHTML='<span></span>'+[['unite','Unite'],['subtract','Minus front'],['intersect','Intersect'],['exclude','Exclude'],['cx','Center ↔'],['cy','Center ↕'],['all','Sab chuno']].map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('');document.body.append(bar);
+const d1=draw;draw=()=>{d1();bar.style.display=mode==='pick'?'flex':'none';for(const i of set)if(!items.includes(i))set.delete(i);bar.firstChild.textContent=set.size+' chune';if(mode==='pick')s.insertAdjacentHTML('beforeend',[...set].map(i=>`<path d="${i.d}" fill="#e5007d55" stroke="#e5007d" stroke-width="4"/>`).join(''))};
+bar.onclick=e=>{const k=e.target.dataset.k;if(!k)return;if(k==='all'){items.forEach(i=>set.add(i));return draw()}
+const sel=items.filter(i=>set.has(i));if(sel.length<2)return alert('Kam se kam 2 shapes chuno.');ready();snap();
+if(k==='cx'||k==='cy'){const c=mk(sel[0].d).bounds.center;for(const i of sel.slice(1)){const q=mk(i.d),b=q.bounds.center;q.translate(k==='cx'?P2(c.x-b.x,0):P2(0,c.y-b.y));const n={...i,d:q.pathData};items[items.indexOf(i)]=n;set.delete(i);set.add(n)}return draw()}
+let r=mk(sel[0].d);for(const i of sel.slice(1))r=r[k](mk(i.d),{insert:false});const at=items.indexOf(sel[0]),out={k:'face',d:r.pathData,fill:sel[0].fill};items=items.filter(i=>!set.has(i));set.clear();if(out.d){items.splice(at,0,out);set.add(out)}draw()};
+const dn=s.onpointerdown;s.onpointerdown=e=>{if(mode!=='pick')return dn(e);const p=pt(e);ready();let i=[...items].reverse().find(q=>mk(q.d).contains(P2(...p)));if(!i){const n=window.cellToItem(p);if(n>=0)i=items[n]}if(i){set.has(i)?set.delete(i):set.add(i)}else set.clear();draw()};
+const lt=$('lt'),b=document.createElement('button');b.innerHTML='<i>⧈</i>Path';b.onclick=()=>{mode='pick';document.body.classList.remove('sheet');[...lt.children].forEach(q=>q.setAttribute('aria-pressed',q===b));draw()};lt.insertBefore(b,lt.children[3]);
+let pinch=null,h0=0;const two=t=>({d:Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),x:(t[0].clientX+t[1].clientX)/2,y:(t[0].clientY+t[1].clientY)/2});
+addEventListener('pointerdown',e=>{if(e.isPrimary)h0=hist.length;else if(stage.contains(e.target))e.stopPropagation()},true);
+addEventListener('pointermove',e=>{if(pinch)e.stopPropagation()},true);
+stage.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;if(hist.length>h0){$('undo').click();fut.pop()}const t=two(e.touches);pinch={...t,w:s.getBoundingClientRect().width,last:t}},{passive:true});
+stage.addEventListener('touchmove',e=>{if(!pinch||e.touches.length<2)return;const t=two(e.touches),before=s.getBoundingClientRect(),fx=(t.x-before.left)/before.width,fy=(t.y-before.top)/before.height;
+s.style.width=Math.max(150,Math.min(3000,pinch.w*t.d/pinch.d))+'px';stage.style.overflow='auto';const a=s.getBoundingClientRect();stage.scrollLeft+=a.left+fx*a.width-t.x-(t.x-pinch.last.x);stage.scrollTop+=a.top+fy*a.height-t.y-(t.y-pinch.last.y);pinch.last=t},{passive:true});
+for(const ev of['touchend','touchcancel'])stage.addEventListener(ev,e=>{if(!e.touches.length&&pinch){pinch=null;draw()}})})();
+;(()=>{const raw=face;face=p=>{for(const e of[.03,.25,.7]){window.EPS=e;const d=raw(p);if(d){window.EPS=.03;return d}}window.EPS=.03};
+let store={};try{store=JSON.parse(localStorage.cellgrids)||{}}catch(e){}
+const g0=grid;grid=(n,k)=>Object.hasOwn(store,n)?store[n].slice():g0(n,k);
+const s=$('s'),lt=$('lt'),bt=$('bt');let pick=-1,drag=null;
+const hint=document.createElement('div');hint.id='hint';document.body.append(hint);
+const TIP={Fill:'Region pe tap ya ghaseeto',Select:'Shape pe tap: move, resize, rotate',Direct:'Anchor points ghaseeto',Path:'2+ shapes chuno, phir Unite / Minus',Pen:'Tap = point, drag = curve, pehla point = band',Line:'Do points ghaseeto, grid pe snap',Circle:'Center se bahar ghaseeto',Box:'Kone se kone tak ghaseeto',Erase:'Mitane ke liye tap',Move:'Canvas khiskao',Build:'Circle/line jodo, ghaseet ke jagah do'};
+const context=()=>{const on=[...lt.children].find(b=>b.getAttribute('aria-pressed')==='true'),n=mode==='build'?'Build':on?on.textContent.replace(/^[^A-Za-z+−]+/,''):mode==='cells'?'Cells':'';
+hint.textContent=TIP[n]||(mode==='cells'?'Shape chun ke khanon pe tap karo':'');for(const b of lt.children){const t=b.textContent;if(t.includes('Point')||t.endsWith('Copy'))b.hidden=!['sel','dir','addpt','delpt'].includes(mode);if(t.endsWith('Arrange'))b.hidden=true}};
+const panel=document.createElement('div');panel.id='gb';panel.innerHTML='<div>'+[34,55,89,144,233,377].map(r=>`<button data-c="${r}">○ ${r}</button>`).join('')+'</div><div>'+[[0,'— H'],[90,'| V'],[45,'╱ 45'],[-45,'╲ 45'],[60,'╱ 60'],[-60,'╲ 60']].map(([a,n])=>`<button data-l="${a}">${n}</button>`).join('')+'</div><div><button data-k="up">×1.618</button><button data-k="dn">÷1.618</button><button data-k="del">Hatao</button><button data-k="save">Grid save</button><button data-k="clr">Sab saaf</button><button data-k="done">✓ Fill karo</button></div>';document.body.append(panel);
+const d1=draw;draw=()=>{d1();panel.style.display=mode==='build'?'block':'none';if(mode==='build')s.insertAdjacentHTML('beforeend',sh.map((q,i)=>draws([q],i===pick?7:3).replace('#8a9aa2',i===pick?'#e5007d':'#2f6bff')).join(''));context()};
+const r=q=>Math.hypot(q[3]-q[1],q[4]-q[2]),circle=(x,y,R)=>['circle',x,y,x+R,y];
+// snap a circle centre to guide crossings, then to touching other circles
+function place(x,y,R,self){const others=sh.filter((q,i)=>i!==self&&q[0]==='circle');for(const o of others){const d=Math.hypot(x-o[1],y-o[2]);for(const t of[r(o)+R,Math.abs(r(o)-R)])if(t&&d&&Math.abs(d-t)<14)return[o[1]+(x-o[1])*t/d,o[2]+(y-o[2])*t/d]}
+for(const o of[[0,480,480],...others])if(Math.hypot(x-o[1],y-o[2])<16)return[o[1],o[2]];for(const q of sh)if(q!==sh[self]&&q[0]==='line'){if(q[2]===q[4]&&Math.abs(y-q[2])<12)y=q[2];if(q[1]===q[3]&&Math.abs(x-q[1])<12)x=q[1]}return[x,y]}
+const open=()=>{if(window.gridName!==gname&&gname!=='None'){snap();sh=[...grid(gname,gk).filter(q=>q[0]!=='path'),...sh];setGrid('None',gk)}mode='build';pick=-1;[...$('top').children].forEach(b=>b.setAttribute('aria-pressed',false));document.body.classList.remove('sheet');[...lt.children].forEach(b=>b.setAttribute('aria-pressed',false));draw()};
+panel.onclick=e=>{const d=e.target.dataset;if(d.c){snap();sh.push(circle(480,480,+d.c));pick=sh.length-1}else if(d.l!==undefined){const a=d.l*Math.PI/180;snap();sh.push(['line',480,480,480+(Math.abs(+d.l)===90?0:Math.cos(a)*100),480-(+d.l===0?0:Math.sin(a)*100)]);pick=sh.length-1}
+else if(d.k==='done'){return[...lt.children].find(b=>b.textContent.endsWith('Fill')).click()}else if(d.k==='clr'){snap();sh=[];pick=-1}
+else if(d.k==='save'){if(!sh.length)return alert('Pehle circle ya line jodo.');const n=(prompt('Grid ka naam','Meri grid')||'').trim().replace(/[<>&"]/g,'');if(!n)return;if(GR.includes(n)&&!store[n])return alert('Ye naam pehle se hai.');store[n]=JSON.parse(JSON.stringify(sh));try{localStorage.cellgrids=JSON.stringify(store)}catch(e){}if(!GR.includes(n))GR.push(n);strip();sh=[];setGrid(n,gk)}
+else if(pick>=0&&sh[pick]){snap();const q=sh[pick];if(d.k==='del'){sh.splice(pick,1);pick=-1}else if(q[0]==='circle')sh[pick]=circle(q[1],q[2],r(q)*(d.k==='up'?1.618:1/1.618))}draw()};
+const dn=s.onpointerdown,mv=s.onpointermove;
+s.onpointerdown=e=>{if(mode!=='build')return dn(e);s.setPointerCapture(e.pointerId);const[x,y]=pt(e);let best=24;pick=-1;sh.forEach((q,i)=>{const[t,a,b,c,d]=q,m=t==='circle'?Math.min(Math.abs(Math.hypot(x-a,y-b)-r(q)),Math.hypot(x-a,y-b)):Math.abs((c-a)*(b-y)-(a-x)*(d-b))/Math.hypot(c-a,d-b);if(m<best){best=m;pick=i}});drag=pick<0?null:{x,y,q:[...sh[pick]]};draw()};
+s.onpointermove=e=>{if(mode!=='build')return mv(e);if(!drag)return;if(!drag.saved){snap();drag.saved=1}const[x,y]=pt(e),[t,a,b,c,d]=drag.q;let dx=x-drag.x,dy=y-drag.y;if(t==='circle'){const R=r(drag.q),[px,py]=place(a+dx,b+dy,R,pick);sh[pick]=circle(px,py,R)}else{const n=near([a+dx,b+dy]);sh[pick]=['line',n[0],n[1],c+n[0]-a,d+n[1]-b]}draw()};
+addEventListener('pointerup',()=>drag=null);
+function strip(){const tg=bt.querySelector('.tg');[...bt.children].forEach(b=>b!==tg&&b.remove());const make=document.createElement('button');make.innerHTML='<i>✚</i>Nayi grid';make.onclick=()=>{setGrid('None',gk);sh=[];open()};bt.insertBefore(make,tg);
+for(const n of GR){const b=document.createElement('button');b.innerHTML=`<svg viewBox="0 0 960 960">${draws(grid(n,3),16)}</svg>`;b.append(n);b.onclick=()=>{if(mode!=='shape')[...document.querySelectorAll('.tabs button')].find(t=>t.textContent==='Shapes').click();sh=[];setGrid(n,gk);[...lt.children].find(q=>q.textContent.endsWith('Fill')).click();[...bt.children].forEach(q=>q.setAttribute('aria-pressed',q===b))};bt.insertBefore(b,tg)}}
+for(const n in store)if(!GR.includes(n))GR.push(n);strip();
+const m=document.createElement('button');m.innerHTML='<i>✚</i>Build';m.onclick=open;$('rt').insertBefore(m,$('rt').children[2]);
+for(const d of[lt,$('top'),$('rt')])d.addEventListener('click',()=>setTimeout(context));if(SAVED.gname&&store[SAVED.gname])setGrid(SAVED.gname,gk);draw()})();
 </script></html>
